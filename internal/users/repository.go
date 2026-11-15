@@ -12,11 +12,11 @@ type UserRepository struct {
 	Db *pgxpool.Pool
 }
 
-func (s *UserRepository) CheckUserExistsById(ctx context.Context, id string) (bool, error) {
+func (r *UserRepository) CheckUserExistsById(ctx context.Context, id string) (bool, error) {
 	// MISTAKE :- used gotId as int, which resulted in 0 when doing Scan
 	// FIX :- know what data types are coming in and out of a process you are calling and use the variables accordingly
 	var gotId string
-	err := s.Db.QueryRow(
+	err := r.Db.QueryRow(
 		ctx,
 		"SELECT id FROM users WHERE id = $1",
 		id,
@@ -33,9 +33,9 @@ func (s *UserRepository) CheckUserExistsById(ctx context.Context, id string) (bo
 // function that finds user with the provided id
 // throws error only if something happens from db.QueryRow
 // let caller handle userNotFound
-func (s *UserRepository) CheckUserExistsByEmail(ctx context.Context, email string) (bool, error) {
+func (r *UserRepository) CheckUserExistsByEmail(ctx context.Context, email string) (bool, error) {
 	var exists bool
-	err := s.Db.QueryRow(
+	err := r.Db.QueryRow(
 		ctx,
 		"SELECT EXISTS (SELECT email FROM users WHERE email = $1)",
 		email,
@@ -52,23 +52,23 @@ type CreateUserInput struct {
 	HashedPassword string
 }
 
-func (s *UserRepository) AddUser(ctx context.Context, u CreateUserInput) (string, error) {
+func (r *UserRepository) AddUser(ctx context.Context, u CreateUserInput) (string, error) {
 	query := `
 	INSERT INTO users (name, email, password)
 	VALUES ($1, $2, $3) 
 	RETURNING id
 	`
 	var id string
-	err := s.Db.QueryRow(ctx, query, u.Name, u.Email, u.HashedPassword).Scan(&id)
+	err := r.Db.QueryRow(ctx, query, u.Name, u.Email, u.HashedPassword).Scan(&id)
 	if err != nil {
 		return "", err
 	}
 	return id, nil
 }
 
-func (s *UserRepository) GetUserByEmail(ctx context.Context, email string) (User, error) {
+func (r *UserRepository) GetUserByEmail(ctx context.Context, email string) (User, error) {
 	var user User
-	err := s.Db.QueryRow(
+	err := r.Db.QueryRow(
 		ctx,
 		"SELECT * FROM users WHERE email=$1",
 		email,
@@ -82,9 +82,9 @@ func (s *UserRepository) GetUserByEmail(ctx context.Context, email string) (User
 	return user, nil
 }
 
-func (s *UserRepository) GetUserById(ctx context.Context, id string) (User, error) {
+func (r *UserRepository) GetUserById(ctx context.Context, id string) (User, error) {
 	var user User
-	err := s.Db.QueryRow(
+	err := r.Db.QueryRow(
 		ctx,
 		"SELECT * FROM users WHERE id=$1",
 		id,
